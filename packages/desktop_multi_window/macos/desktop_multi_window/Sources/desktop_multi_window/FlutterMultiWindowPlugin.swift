@@ -57,7 +57,12 @@ public class FlutterMultiWindowPlugin: NSObject, FlutterPlugin {
             let windowId = MultiWindowManager.shared.CreateWindow(arguments: arguments)
             result(windowId)
         case "getWindowDefinition":
+            guard let window = MultiWindowManager.shared.windows[windowId]?.window else {
+                result(FlutterError(code: "window_closed", message: "Window closed", details: nil))
+                return
+            }
             let definition: [String: Any] = [
+                "nativeHandle": Int(bitPattern: Unmanaged.passUnretained(window).toOpaque()),
                 "windowId": windowId,
                 "windowArgument": windowArgument,
             ]
@@ -94,7 +99,9 @@ class MultiWindowManager: NSObject {
         let channel = registerMultiWindowChannel(window: flutterWindow, with: registrar)
         flutterWindow.setChannel(channel)
 
-        notifyWindowsChanged()
+        // Plugins register before the engine runs (it launches in viewWillAppear), so a notification to
+        // the attaching window itself failed with "Invalid engine handle"; no other window exists yet, so nothing is lost.
+        notifyWindowsChanged(except: windowId)
     }
 
     func CreateWindow(arguments: [String: Any?]) -> WindowId {
@@ -106,7 +113,9 @@ class MultiWindowManager: NSObject {
 
         let project = FlutterDartProject()
         project.dartEntrypointArguments = ["multi_window", windowId, config.arguments]
-        let flutterViewController = FlutterViewController(project: project)
+        // The host detaches the view first, then shuts down the engine after its last frame callback.
+        let engine = FlutterEngine(name: "io.flutter", project: project, allowHeadlessExecution: true)
+        let flutterViewController = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
         window.contentViewController = flutterViewController
         window.setFrame(NSRect(x: 0, y: 0, width: 800, height: 600), display: true)
 
@@ -148,8 +157,8 @@ class MultiWindowManager: NSObject {
         }
     }
 
-    private func notifyWindowsChanged() {
-        for (_, window) in windows {
+    private func notifyWindowsChanged(except skippedWindowId: WindowId? = nil) {
+        for (windowId, window) in windows where windowId != skippedWindowId {
             window.notifyWindowEvent("onWindowsChanged", data: [:])
         }
     }
