@@ -4,6 +4,7 @@
 #include <gtk/gtk.h>
 
 #include <cstring>
+#include <cstdint>
 
 #include "desktop_multi_window_plugin_internal.h"
 #include "flutter_window.h"
@@ -67,6 +68,8 @@ static void desktop_multi_window_plugin_handle_method_call(
     auto window_argument = self->window->GetWindowArgument();
 
     g_autoptr(FlValue) definition = fl_value_new_map();
+    fl_value_set_string_take(definition, "nativeHandle",
+                             fl_value_new_int(reinterpret_cast<std::intptr_t>(self->window->GetWindow())));
     fl_value_set_string_take(definition, "windowId",
                              fl_value_new_string(window_id.c_str()));
     fl_value_set_string_take(definition, "windowArgument",

@@ -19,6 +19,16 @@ dependencies:
   desktop_multi_window: ^latest_version
 ```
 
+## Native window handles
+
+On macOS, Windows and Linux, `WindowController.fromCurrentEngine()` exposes the
+non-owning `nativeHandle` for the calling engine's window. Use it only while
+that window is alive. Controllers obtained by ID or enumeration omit it.
+
+On macOS the host must detach the secondary engine's view and shut down the
+engine after pending frames finish. The engine allows headless execution so
+the host controls the order of those operations.
+
 ## Getting Started
 
 ### 1. Initialize Multi-Window Support

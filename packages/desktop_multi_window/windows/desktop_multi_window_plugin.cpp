@@ -5,6 +5,7 @@
 #include <flutter/plugin_registrar_windows.h>
 #include <flutter/standard_method_codec.h>
 
+#include <cstdint>
 #include <memory>
 
 #include "flutter_window_wrapper.h"
@@ -80,6 +81,9 @@ void DesktopMultiWindowPlugin::HandleMethodCall(
     return;
   } else if (method == "getWindowDefinition") {
     flutter::EncodableMap definition;
+    definition[flutter::EncodableValue("nativeHandle")] =
+        flutter::EncodableValue(static_cast<int64_t>(
+            reinterpret_cast<std::intptr_t>(window_->GetWindowHandle())));
     definition[flutter::EncodableValue("windowId")] =
         flutter::EncodableValue(window_->GetWindowId());
     definition[flutter::EncodableValue("windowArgument")] =

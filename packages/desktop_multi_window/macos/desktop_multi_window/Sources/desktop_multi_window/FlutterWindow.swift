@@ -19,6 +19,28 @@ class CustomWindow: NSWindow {
             defer: false)
 
         self.isReleasedWhenClosed = false
+        // Secondary windows have transient IDs. The host restores their frames.
+        self.isRestorable = false
+    }
+
+    override func performClose(_ sender: Any?) {
+        guard !isVisible else {
+            super.performClose(sender)
+            return
+        }
+        // The host hides a secondary window only after confirming the close. Let AppKit
+        // finish reporting the order-out before willClose evicts the nativeapi wrapper.
+        // Otherwise a late occlusion notification can put the closed window back in the cache.
+        let idle = CFRunLoopObserverCreateWithHandler(
+            nil, CFRunLoopActivity.beforeWaiting.rawValue, false, 0
+        ) { _, _ in
+            self.finishClose(sender)
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), idle, .commonModes)
+    }
+
+    private func finishClose(_ sender: Any?) {
+        super.performClose(sender)
     }
 
     deinit {

@@ -19,7 +19,7 @@ Stream<void> get onWindowsChanged => _windowEvent.map((call) {
 
 /// The [WindowController] instance that is used to control this window.
 class WindowController {
-  WindowController._(this.windowId, this.arguments)
+  WindowController._(this.windowId, this.arguments, {this.nativeHandle})
       : _windowChannel = WindowMethodChannel(
           'mixin.one/window_controller/$windowId',
           mode: ChannelMode.unidirectional,
@@ -27,6 +27,9 @@ class WindowController {
 
   final String windowId;
   final String arguments;
+
+  /// Only available from [fromCurrentEngine]. Never persist or send to another engine.
+  final int? nativeHandle;
 
   final WindowMethodChannel _windowChannel;
 
@@ -52,7 +55,8 @@ class WindowController {
     }
     final windowId = definition['windowId'] as String;
     final windowArgument = definition['windowArgument'] as String;
-    return WindowController._(windowId, windowArgument);
+    return WindowController._(windowId, windowArgument,
+        nativeHandle: definition['nativeHandle'] as int?);
   }
 
   static Future<List<WindowController>> getAll() async {

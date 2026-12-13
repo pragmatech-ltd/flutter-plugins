@@ -108,7 +108,9 @@ private class ChannelRegistry {
     lock.lock(); defer { lock.unlock() }
     
     // Try unidirectional
-    if let existing = unidirectionalChannels[channel]?.value, existing === window {
+    // Swift clears weak references before deinit calls unregister.
+    if let registration = unidirectionalChannels[channel],
+       registration.value == nil || registration.value === window {
       unidirectionalChannels.removeValue(forKey: channel)
       return
     }
